@@ -1,0 +1,91 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+
+<defs>
+    <radialGradient id="bg">
+        <stop offset="0" stop-color="#073968"/>
+        <stop offset="1" stop-color="#020b18"/>
+    </radialGradient>
+
+    <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse">
+        <circle cx="3" cy="3" r="1.5" fill="#079bdc" opacity=".5"/>
+    </pattern>
+
+    <filter id="glow">
+        <feGaussianBlur stdDeviation="7" result="blur"/>
+        <feMerge>
+            <feMergeNode in="blur"/>
+            <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+    </filter>
+
+    <linearGradient id="wave" x1="0" y1="0" x2="1" y2="0">
+        <stop stop-color="#00cfff" stop-opacity="0"/>
+        <stop offset=".5" stop-color="#00cfff" stop-opacity=".8"/>
+        <stop offset="1" stop-color="#007bff" stop-opacity="0"/>
+    </linearGradient>
+</defs>
+
+<rect width="1920" height="1080" fill="url(#bg)"/>
+<g fill="url(#dots)">
+    <path d="M850 30 L980 20 1060 70 1150 45 1240 90 1300 150 1250 210 1160 190 1090 250 1000 210 930 140Z"/>
+    <path d="M1320 40 L1450 20 1550 70 1650 50 1760 120 1710 210 1600 200 1520 260 1420 190Z"/>
+    <path d="M1150 270 L1250 250 1310 330 1260 440 1190 410 1140 340Z"/>
+    <path d="M1480 280 L1580 250 1670 310 1700 390 1610 430 1530 370Z"/>
+</g>
+<g transform="translate(1050 175)" opacity=".35" filter="url(#glow)">
+    <path d="M0 -125 L115 -80 L105 35 Q85 125 0 175 Q-85 125 -105 35 L-115 -80Z"
+          fill="#006bb0" fill-opacity=".12"
+          stroke="#008bd5" stroke-width="7"/>
+
+    <path d="M0 -90 L80 -55 L72 30 Q60 95 0 135 Q-60 95 -72 30 L-80 -55Z"
+          fill="none" stroke="#00aaff" stroke-width="4"/>
+
+    <rect x="-35" y="-5" width="70" height="60" rx="9"
+          fill="none" stroke="#00cfff" stroke-width="8"/>
+
+    <path d="M-20 -5 V-28 A20 20 0 0 1 20 -28 V-5"
+          fill="none" stroke="#00cfff" stroke-width="8"/>
+
+    <circle cx="0" cy="20" r="7" fill="#00dfff"/>
+    <path d="M0 27 V38" stroke="#00dfff" stroke-width="6"/>
+</g>
+<g fill="none" stroke="#008bd5" stroke-width="2" opacity=".6">
+    <path d="M0 180 H180 L260 250 H430 L520 180 H700 L790 250 H960"/>
+    <path d="M1920 120 H1770 L1680 210 H1530 L1450 280 H1300"/>
+    <path d="M0 520 H220 L300 460 H470 L560 520 H780"/>
+    <path d="M1920 490 H1790 L1710 430 H1570 L1490 500 H1370"/>
+</g>
+<g fill="#00dfff" filter="url(#glow)">
+    <circle cx="180" cy="180" r="5"/>
+    <circle cx="430" cy="250" r="5"/>
+    <circle cx="700" cy="180" r="5"/>
+    <circle cx="1770" cy="120" r="5"/>
+    <circle cx="1530" cy="210" r="5"/>
+    <circle cx="470" cy="460" r="5"/>
+    <circle cx="1570" cy="430" r="5"/>
+</g>
+
+<g fill="none" stroke="url(#wave)" stroke-width="4" filter="url(#glow)">
+    <path d="M0 900 Q220 770 450 880 T900 880 T1400 880 T1920 820"/>
+    <path d="M0 960 Q260 830 500 930 T1000 930 T1500 920 T1920 880"/>
+    <path d="M0 1020 Q280 890 540 990 T1050 990 T1550 970 T1920 940"/>
+</g>
+
+<g fill="none" stroke="#008dcc" stroke-width="3" opacity=".8">
+    <path d="M0 830 H100 L150 780 H240 L290 730 H380"/>
+    <path d="M0 875 H130 L180 825 H270 L320 775 H410"/>
+    <path d="M1920 810 H1810 L1760 760 H1660 L1610 710 H1510"/>
+    <path d="M1920 860 H1840 L1790 810 H1690 L1640 760 H1540"/>
+</g>
+
+<g fill="#00dfff" filter="url(#glow)">
+    <circle cx="100" cy="830" r="5"/>
+    <circle cx="240" cy="780" r="5"/>
+    <circle cx="380" cy="730" r="5"/>
+    <circle cx="1810" cy="810" r="5"/>
+    <circle cx="1660" cy="760" r="5"/>
+    <circle cx="1510" cy="710" r="5"/>
+</g>
+
+</svg>

@@ -1,0 +1,53 @@
+# Java / Maven
+target/
+*.class
+*.log
+.mvn/wrapper/maven-wrapper.jar
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+application-local.properties
+application-prod.properties
+
+# Certificates and private keys
+certificates/
+*.p12
+*.jks
+*.keystore
+*.key
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Temporary files
+temp/
+tmp/
+
+# Local diagnostic files
+backend/build-diagnostic.txt
+backend/startup-error.txt
+backend/uba-incident-integration.txt
+
+# Local database backups
+*.dump
+*.backup
+
+# Local secrets and configuration
+.env
+.env.*
+!.env.example
+
+# Local certificates and private keys
+certificates/
+*.p12
+*.jks
+*.keystore
+*.key

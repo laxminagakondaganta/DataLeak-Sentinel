@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DataLeak Sentinel | SOC Dashboard</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <section id="loginScreen" class="login-screen">
+        <div class="login-card">
+            <div class="login-logo">
+                <h1>DataLeak Sentinel</h1>
+                <p>SOC + DLP + UBA</p>
+            </div>
+            <h2>Login</h2>
+            <p class="login-description">Sign in to access the security operations dashboard.</p>
+            <div class="form-group">
+                <label for="backendEnvironment">Environment</label>
+                <select id="backendEnvironment" onchange="setDLSBackend(this.value)">
+                    <option value="demo" selected>Public Demo</option>
+                    <option value="private">Private Environment</option>
+                </select>
+            </div>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" placeholder="Enter your username" autocomplete="username" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" placeholder="Enter your password" autocomplete="current-password" required>
+                </div>
+                <button type="submit" id="loginButton">Sign In</button>
+                <p id="loginError" class="login-error" hidden></p>
+            </form>
+            <p class="login-footer">Authorized personnel only</p>
+        </div>
+    </section>
+
+    <div class="dashboard-container" id="dashboardApp" hidden>
+        <aside class="sidebar">
+            <div class="logo">
+                <h2>DataLeak Sentinel</h2>
+                <p>SOC + DLP + UBA</p>
+            </div>
+            <nav class="navigation">
+                <a href="#" class="nav-item active" data-page="dashboard">Dashboard</a>
+                <a href="#" class="nav-item" data-page="incidents">Incidents</a>
+                <a href="#" class="nav-item" data-page="investigations">Investigations</a>
+                <a href="#" class="nav-item" data-page="evidence">Evidence</a>
+                <a href="#" class="nav-item" data-page="uba">Analytics (UBA)</a>
+                <a href="#" class="nav-item" data-page="splunkEvents">Splunk Events</a>
+                <a href="#" class="nav-item" data-page="networkMonitoring">Network Monitoring</a>
+                <a href="#" class="nav-item" data-page="reports">Reports</a>
+                <a href="#" class="nav-item" data-page="userManagement">User Management</a>
+                <a href="#" class="nav-item" data-page="auditLogs">Audit Logs</a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-header">
+                <div>
+                    <h1>SOC Dashboard</h1>
+                    <p>Monitor, Investigate and Respond to DataLeak Threats</p>
+                </div>
+                <div class="user-info">
+                    <div class="profile-avatar" id="profileInitials">
+                        U
+                    </div>
+                    <div class="profile-details">
+                        <span id="loggedInUser">Analyst</span>
+                        <small id="loggedInRole">ANALYST</small>
+                    </div>
+                    <button type="button" id="logoutButton">
+                        Logout
+                    </button>
+                </div>
+            </header>
+
+            <section class="dashboard-content">
+                <div class="section-heading">
+                    <div>
+                        <h2>Security Overview</h2>
+                        <p>Monitor your organization's security posture.</p>
+                    </div>
+                    <span class="live-status">● SYSTEM ONLINE</span>
+                </div>
+
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <p>Total Incidents</p>
+                        <h2 id="totalIncidents">--</h2>
+                        <span>All detected incidents</span>
+                    </div>
+                    <div class="metric-card critical">
+                        <p>Critical Incidents</p>
+                        <h2 id="criticalIncidents">--</h2>
+                        <span>Require immediate attention</span>
+                    </div>
+                    <div class="metric-card high">
+                        <p>High Risk</p>
+                        <h2 id="highRisk">--</h2>
+                        <span>High Priority Threats</span>
+                    </div>
+                    <div class="metric-card open">
+                        <p>Open Investigations</p>
+                        <h2 id="openInvestigations">--</h2>
+                        <span>Pending Investigation</span>
+                    </div>
+                    <div class="metric-card resolved">
+                        <p>Resolved Incidents</p>
+                        <h2 id="resolvedIncidents">--</h2>
+                        <span>Successfully Resolved</span>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <h3>Incident Trend</h3>
+                        <p>Security incidents over the last 7 days</p>
+                        <div class="chart-container">
+                            <canvas id="incidentTrendChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Severity Distribution</h3>
+                        <p>Incidents grouped by severity</p>
+                        <div class="chart-container">
+                            <canvas id="severityChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="activity-grid">
+                    <div class="incident-panel">
+                        <h3>Recent Incidents</h3>
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Title</th>
+                                        <th>Employee</th>
+                                        <th>Hostname</th>
+                                        <th>Severity</th>
+                                        <th>Status</th>
+                                        <th>Risk Score</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="incidentTableBody">
+                                    <tr>
+                                        <td colspan="7">Waiting for incident data...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="threat-panel">
+                        <h3>Live Threat Feed</h3>
+                        <div id="threatFeed">
+                            <div class="threat-item">
+                                <span class="threat-icon info-icon">i</span>
+                                <div>
+                                    <h4>Threat feed unavailable</h4>
+                                    <p>Waiting for connected security telemetry.</p>
+                                    <small>No live feed loaded</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="summary-grid">
+                    <div class="summary-card">
+                        <h3>User Behaviour Analytics (UBA)</h3>
+                        <div class="summary-content">
+                            <div>
+                                <h2 id="anomalyCount">--</h2>
+                                <p>Awaiting UBA API data</p>
+                            </div>
+                            <div class="mini-bars">
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="summary-card">
+                        <h3>Data Transfer Summary (Last 24 Hours)</h3>
+                        <div class="summary-content">
+                            <div>
+                                <h2 id="dataTransfer">Unavailable</h2>
+                                <p>Network telemetry not connected</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <section id="incidentsPage" class="dashboard-content" hidden>
+                <div class="section-heading">
+                    <div>
+                        <h2>Incident Management</h2>
+                        <p>Monitor, analyze and investigate security incidents.</p>
+                    </div>
+                    <span class="live-status">● DATABASE CONNECTED</span>
+                </div>
+
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <p>Total Incidents</p>
+                        <h2 id="pageTotalIncidents">--</h2>
+                    </div>
+                    <div class="metric-card critical">
+                        <p>Critical</p>
+                        <h2 id="pageCriticalIncidents">--</h2>
+                    </div>
+                    <div class="metric-card high">
+                        <p>High</p>
+                        <h2 id="pageHighIncidents">--</h2>
+                    </div>
+                    <div class="metric-card open">
+                        <p>Open</p>
+                        <h2 id="pageOpenIncidents">--</h2>
+                    </div>
+                    <div class="metric-card resolved">
+                        <p>Resolved</p>
+                        <h2 id="pageResolvedIncidents">--</h2>
+                    </div>
+                </div>
+
+                <div class="incident-panel">
+                    <h3>Incident Records</h3>
+                    <div class="incident-filters">
+                        <input type="search" id="incidentSearch" placeholder="Search ID, title or employee...">
+                        <select id="severityFilter">
+                            <option value="ALL">All Severities</option>
+                            <option value="CRITICAL">Critical</option>
+                            <option value="HIGH">High</option>
+                            <option value="MEDIUM">Medium</option>
+                            <option value="LOW">Low</option>
+                        </select>
+                        <select id="statusFilter">
+                            <option value="ALL">All Statuses</option>
+                            <option value="OPEN">Open</option>
+                            <option value="INVESTIGATING">Investigating</option>
+                            <option value="RESOLVED">Resolved</option>
+                            <option value="CLOSED">Closed</option>
+                        </select>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Title</th>
+                                    <th>Employee</th>
+                                    <th>Hostname</th>
+                                    <th>Severity</th>
+                                    <th>Status</th>
+                                    <th>Risk Score</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="allIncidentsTable">
+                                <tr>
+                                    <td colspan="8">Waiting for incident records...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="ubaPage" class="dashboard-content" hidden>
+                <div class="section-heading">
+                    <div>
+                        <h2>User Behavior Analytics</h2>
+                        <p>Detect unusual employee activity involving sensitive files.</p>
+                    </div>
+                    <span class="live-status">● LIVE DETECTION API</span>
+                </div>
+
+                <div class="incident-filters">
+                    <select id="ubaWindow">
+                        <option value="10">Last 10 minutes</option>
+                        <option value="60">Last 1 hour</option>
+                        <option value="360">Last 6 hours</option>
+                        <option value="1440" selected>Last 24 hours</option>
+                    </select>
+                    <button type="button" id="runUbaButton">Run Analysis</button>
+                </div>
+
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <p>Events Evaluated</p>
+                        <h2 id="ubaEventsEvaluated">--</h2>
+                    </div>
+                    <div class="metric-card high">
+                        <p>Users Evaluated</p>
+                        <h2 id="ubaUsersEvaluated">--</h2>
+                    </div>
+                    <div class="metric-card critical">
+                        <p>Total Findings</p>
+                        <h2 id="ubaFindingsCount">--</h2>
+                    </div>
+                    <div class="metric-card open">
+                        <p>High Severity Findings</p>
+                        <h2 id="ubaHighFindings">--</h2>
+                    </div>
+                    <div class="metric-card resolved">
+                        <p>Medium Severity Findings</p>
+                        <h2 id="ubaMediumFindings">--</h2>
+                    </div>
+                </div>
+
+                <div class="incident-panel">
+                    <h3>Behavioral Detection Findings</h3>
+                    <p id="ubaAnalysisInfo">Run an analysis to retrieve behavioral findings.</p>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Rule ID</th>
+                                    <th>Detection Rule</th>
+                                    <th>Employee</th>
+                                    <th>Hostname</th>
+                                    <th>Severity</th>
+                                    <th>File Accesses</th>
+                                    <th>Unique Files</th>
+                                    <th>After-Hours</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ubaFindingsTable">
+                                <tr>
+                                    <td colspan="8">No analysis performed yet.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="incident-panel">
+                    <h3>Finding Investigation Details</h3>
+                    <div id="ubaFindingDetails">
+                        <p>Select a finding from the table to view its explanation and related event IDs.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="investigationsPage" class="dashboard-content" hidden>
+                <div class="section-heading">
+                    <div>
+                        <h2>Incident Investigations</h2>
+                        <p>Review evidence, investigation notes, assignments and incident history.</p>
+                    </div>
+                    <span class="live-status">● INVESTIGATION CENTER</span>
+                </div>
+
+                <div class="incident-panel">
+                    <h3>Available Investigations</h3>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Incident ID</th>
+                                    <th>Title</th>
+                                    <th>Employee</th>
+                                    <th>Severity</th>
+                                    <th>Status</th>
+                                    <th>Risk Score</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="investigationsTable">
+                                <tr>
+                                    <td colspan="7">Loading investigations...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="evidencePage" class="dashboard-content" hidden>
+                <div class="section-heading">
+                    <div>
+                        <h2>Security Evidence</h2>
+                        <p>Review file-access evidence associated with security incidents.</p>
+                    </div>
+                    <span class="live-status">● EVIDENCE CENTER</span>
+                </div>
+
+                <div class="incident-panel">
+                    <h3>Collected Evidence</h3>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Evidence ID</th>
+                                    <th>Incident</th>
+                                    <th>Employee</th>
+                                    <th>Hostname</th>
+                                    <th>File / Object</th>
+                                    <th>Process</th>
+                                    <th>Access Type</th>
+                                    <th>Event Time</th>
+                                </tr>
+                            </thead>
+                            <tbody id="evidenceTable">
+                                <tr>
+                                    <td colspan="8">Loading evidence...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+            <section id="splunkEventsPage" class="dashboard-content" hidden>
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Splunk Security Events</h2>
+                        <p>Monitor parsed Windows security events ingested from Splunk.</p>
+                    </div>
+                    <span class="live-status">● SPLUNK TELEMETRY</span>
+                </div>
+
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <p>Total Events Loaded</p>
+                        <h2 id="splunkTotalEvents">--</h2>
+                        <span>Events retrieved from backend</span>
+                    </div>
+
+                    <div class="metric-card">
+                        <p>Unique Users</p>
+                        <h2 id="splunkUniqueUsers">--</h2>
+                        <span>Users represented in results</span>
+                    </div>
+
+                    <div class="metric-card">
+                        <p>File Access Events</p>
+                        <h2 id="splunkFileAccess">--</h2>
+                        <span>Windows Event ID 4663</span>
+                    </div>
+                </div>
+
+                <div class="incident-panel">
+                    <div class="section-heading">
+                        <div>
+                            <h3>Parsed Security Events</h3>
+                            <p id="splunkEventInfo">Events have not been loaded yet.</p>
+                        </div>
+
+                        <button type="button" id="refreshSplunkEvents"
+                                class="view-incident-btn">
+                            Refresh Events
+                        </button>
+                    </div>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Username</th>
+                                    <th>Hostname</th>
+                                    <th>Event ID</th>
+                                    <th>Event Record ID</th>
+                                    <th>File / Object</th>
+                                    <th>Process</th>
+                                    <th>Access Type</th>
+                                    <th>Timestamp</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="splunkEventsTable">
+                                <tr>
+                                    <td colspan="8">Click Refresh Events to load telemetry.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="networkMonitoringPage" class="dashboard-content" hidden>
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Network Monitoring</h2>
+                        <p>Monitor network connections collected through Zeek and Splunk.</p>
+                    </div>
+                    <span class="live-status">● ZEEK TELEMETRY</span>
+                </div>
+
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <p>Connections Loaded</p>
+                        <h2 id="networkConnections">--</h2>
+                        <span>Latest API results</span>
+                    </div>
+
+                    <div class="metric-card high">
+                        <p>Unique Source IPs</p>
+                        <h2 id="networkSources">--</h2>
+                        <span>Observed source addresses</span>
+                    </div>
+
+                    <div class="metric-card critical">
+                        <p>Unique Destinations</p>
+                        <h2 id="networkDestinations">--</h2>
+                        <span>Observed destination addresses</span>
+                    </div>
+
+                    <div class="metric-card resolved">
+                        <p>Protocols</p>
+                        <h2 id="networkProtocols">--</h2>
+                        <span>Distinct protocols observed</span>
+                    </div>
+                </div>
+                <div class="charts-grid network-charts-grid">
+
+                    <div class="chart-card">
+                        <h3>Protocol Distribution</h3>
+                        <p>Breakdown of observed network protocols</p>
+                        <div class="chart-container">
+                            <canvas id="networkProtocolChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-card">
+                        <h3>Top Destination IPs</h3>
+                        <p>Destinations ranked by connection count</p>
+                        <div class="chart-container">
+                            <canvas id="networkDestinationChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-card">
+                        <h3>Network Traffic Volume</h3>
+                        <p>Bytes sent and received by destination</p>
+                        <div class="chart-container">
+                            <canvas id="networkTrafficChart"></canvas>
+                        </div>
+                    </div>
+
+                </div>
+                <div class="incident-panel">
+                    <div class="section-heading">
+                        <div>
+                            <h3>Network Connection Records</h3>
+                            <p id="networkEventInfo">
+                                Click refresh to retrieve network telemetry.
+                            </p>
+                        </div>
+
+                        <button type="button"
+                                id="refreshNetworkEvents"
+                                class="view-incident-btn">
+                            Refresh Network Events
+                        </button>
+                    </div>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Source IP</th>
+                                    <th>Source Port</th>
+                                    <th>Destination IP</th>
+                                    <th>Destination Port</th>
+                                    <th>Protocol</th>
+                                    <th>Service</th>
+                                    <th>Bytes Sent</th>
+                                    <th>Bytes Received</th>
+                                    <th>Connection State</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="networkEventsTable">
+                                <tr>
+                                    <td colspan="10">No network events loaded.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </section>
+
+            <section id="reportsPage" class="dashboard-content" hidden>
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Security Reports</h2>
+                        <p>Generate and analyze security incident reports.</p>
+                    </div>
+
+                    <span class="live-status">● INCIDENT REPORTING</span>
+                </div>
+
+                <div class="metrics-grid">
+
+                    <div class="metric-card">
+                        <p>Total Incidents</p>
+                        <h2 id="reportTotalIncidents">--</h2>
+                        <span>Matching incidents</span>
+                    </div>
+
+                    <div class="metric-card critical">
+                        <p>Critical Incidents</p>
+                        <h2 id="reportCriticalIncidents">--</h2>
+                        <span>Critical severity</span>
+                    </div>
+
+                    <div class="metric-card high">
+                        <p>Open Incidents</p>
+                        <h2 id="reportOpenIncidents">--</h2>
+                        <span>Awaiting investigation</span>
+                    </div>
+
+                    <div class="metric-card">
+                        <p>Resolved Incidents</p>
+                        <h2 id="reportResolvedIncidents">--</h2>
+                        <span>Resolved incidents</span>
+                    </div>
+
+                </div>
+
+
+                <div class="content-card">
+
+                    <div class="card-header">
+                        <h3>Report Configuration</h3>
+                    </div>
+
+                    <div class="filter-container">
+
+                        <div class="filter-group">
+                            <label for="reportStartDate">Start Date</label>
+                            <input type="date" id="reportStartDate">
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="reportEndDate">End Date</label>
+                            <input type="date" id="reportEndDate">
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="reportSeverity">Severity</label>
+
+                            <select id="reportSeverity">
+                                <option value="ALL">All Severities</option>
+                                <option value="CRITICAL">Critical</option>
+                                <option value="HIGH">High</option>
+                                <option value="MEDIUM">Medium</option>
+                                <option value="LOW">Low</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="reportStatus">Status</label>
+
+                            <select id="reportStatus">
+                                <option value="ALL">All Statuses</option>
+                                <option value="OPEN">Open</option>
+                                <option value="INVESTIGATING">Investigating</option>
+                                <option value="RESOLVED">Resolved</option>
+                                <option value="CLOSED">Closed</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <div class="report-actions">
+
+                        <button type="button" id="generateReportBtn">
+                            Generate Report
+                        </button>
+
+                        <button type="button" id="exportReportBtn">
+                            Export CSV
+                        </button>
+
+                        <button type="button" id="printReportBtn">
+                            Print / Save PDF
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+                <div class="report-chart-grid">
+
+                    <div class="content-card report-chart-card">
+
+                        <div class="card-header">
+                            <h3>Incident Severity Distribution</h3>
+                        </div>
+
+                        <div class="report-chart-container">
+                            <canvas id="reportSeverityChart"></canvas>
+                        </div>
+
+                    </div>
+
+                    <div class="content-card report-chart-card">
+
+                        <div class="card-header">
+                            <h3>Incident Trend</h3>
+                        </div>
+
+                        <div class="report-chart-container">
+                            <canvas id="reportTrendChart"></canvas>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="content-card">
+
+                    <div class="card-header">
+                        <h3>Incident Report</h3>
+
+                        <span id="reportResultCount">
+                            0 records
+                        </span>
+                    </div>
+
+                    <div class="table-container">
+
+                        <table>
+
+                            <thead>
+                                <tr>
+                                    <th>Incident ID</th>
+                                    <th>Title</th>
+                                    <th>Employee</th>
+                                    <th>Hostname</th>
+                                    <th>Severity</th>
+                                    <th>Status</th>
+                                    <th>Risk Score</th>
+                                    <th>Created At</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="reportTableBody">
+
+                                <tr>
+                                    <td colspan="8">
+                                        Generate a report to view incident records.
+                                    </td>
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            <section id="auditLogsPage" class="dashboard-content" hidden>
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Audit Logs</h2>
+                        <p>Monitor analyst activities and incident investigation history.</p>
+                    </div>
+
+                    <span class="live-status">● AUDIT MONITORING</span>
+                </div>
+
+                <div class="metrics-grid">
+
+                    <div class="metric-card">
+                        <p>Total Activities</p>
+                        <h2 id="auditTotalActivities">--</h2>
+                        <span>Recorded activities</span>
+                    </div>
+
+                    <div class="metric-card">
+                        <p>Status Changes</p>
+                        <h2 id="auditStatusChanges">--</h2>
+                        <span>Incident transitions</span>
+                    </div>
+
+                    <div class="metric-card">
+                        <p>Investigation Notes</p>
+                        <h2 id="auditInvestigationNotes">--</h2>
+                        <span>Analyst observations</span>
+                    </div>
+
+                    <div class="metric-card">
+                        <p>Assignments</p>
+                        <h2 id="auditAssignments">--</h2>
+                        <span>Incident assignments</span>
+                    </div>
+
+                </div>
+
+                <div class="content-card">
+
+                    <div class="card-header">
+                        <h3>Activity Filters</h3>
+                    </div>
+
+                    <div class="filter-container">
+
+                        <div class="filter-group">
+                            <label for="auditSearch">Search</label>
+                            <input
+                                type="text"
+                                id="auditSearch"
+                                placeholder="Incident ID or username"
+                            >
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="auditActivityType">Activity Type</label>
+
+                            <select id="auditActivityType">
+                                <option value="ALL">All Activities</option>
+                                <option value="STATUS_CHANGE">Status Changes</option>
+                                <option value="INVESTIGATION_NOTE">Investigation Notes</option>
+                                <option value="ASSIGNMENT">Assignments</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="auditUserFilter">Username</label>
+                            <input
+                                type="text"
+                                id="auditUserFilter"
+                                placeholder="Enter username"
+                            >
+                        </div>
+
+                    </div>
+
+                    <div class="report-actions">
+                        <button type="button" id="refreshAuditLogs">
+                            Refresh Audit Logs
+                        </button>
+                    </div>
+
+                </div>
+
+                <div class="content-card">
+
+                    <div class="card-header">
+                        <h3>Activity History</h3>
+
+                        <span id="auditResultCount">0 records</span>
+                    </div>
+
+                    <div class="table-container">
+
+                        <table>
+
+                            <thead>
+                                <tr>
+                                    <th>Activity ID</th>
+                                    <th>Incident ID</th>
+                                    <th>Activity Type</th>
+                                    <th>Description</th>
+                                    <th>Performed By</th>
+                                    <th>Timestamp</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="auditLogsTable">
+
+                                <tr>
+                                    <td colspan="6">
+                                        Loading audit records...
+                                    </td>
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            <section id="userManagementPage" class="dashboard-content" hidden>
+
+                <div class="section-heading">
+                    <div>
+                        <h2>User Management</h2>
+                        <p>Create accounts and manage analyst access permissions.</p>
+                    </div>
+                    <span class="live-status">● SUPERVISOR ACCESS</span>
+                </div>
+
+                <div class="metrics-grid">
+
+                    <div class="metric-card">
+                        <p>Total Users</p>
+                        <h2 id="userTotalCount">--</h2>
+                        <span>Registered accounts</span>
+                    </div>
+
+                    <div class="metric-card high">
+                        <p>Active Users</p>
+                        <h2 id="userActiveCount">--</h2>
+                        <span>Enabled accounts</span>
+                    </div>
+
+                    <div class="metric-card critical">
+                        <p>Disabled Users</p>
+                        <h2 id="userDisabledCount">--</h2>
+                        <span>Deactivated accounts</span>
+                    </div>
+
+                    <div class="metric-card open">
+                        <p>Supervisors</p>
+                        <h2 id="userSupervisorCount">--</h2>
+                        <span>Supervisor accounts</span>
+                    </div>
+
+                </div>
+
+                <div class="content-card">
+
+                    <div class="card-header">
+                        <h3>Create New User</h3>
+                    </div>
+
+                    <form id="createUserForm">
+
+                        <div class="filter-container">
+
+                            <div class="filter-group">
+                                <label for="newUsername">Username</label>
+                                <input
+                                    type="text"
+                                    id="newUsername"
+                                    minlength="3"
+                                    maxlength="100"
+                                    placeholder="Enter username"
+                                    required
+                                >
+                            </div>
+
+                            <div class="filter-group">
+                                <label for="newUserPassword">Password</label>
+                                <input
+                                    type="password"
+                                    id="newUserPassword"
+                                    minlength="12"
+                                    maxlength="72"
+                                    placeholder="Minimum 12 characters"
+                                    autocomplete="new-password"
+                                    required
+                                >
+                            </div>
+
+                            <div class="filter-group">
+                                <label for="newUserRole">Role</label>
+                                <select id="newUserRole" required>
+                                    <option value="ANALYST">Analyst</option>
+                                    <option value="SUPERVISOR">Supervisor</option>
+                                </select>
+                            </div>
+
+                        </div>
+
+                        <div class="report-actions">
+                            <button type="submit" id="createUserButton">
+                                Create User
+                            </button>
+                        </div>
+
+                        <p id="createUserMessage" role="status" aria-live="polite"></p>
+
+                    </form>
+
+                </div>
+
+                <div class="content-card">
+
+                    <div class="card-header">
+                        <h3>Registered User Accounts</h3>
+
+                        <button
+                            type="button"
+                            id="refreshUsersButton"
+                            class="view-incident-btn"
+                        >
+                            Refresh Users
+                        </button>
+                    </div>
+
+                    <div class="table-container">
+
+                        <table>
+
+                            <thead>
+                                <tr>
+                                    <th>User ID</th>
+                                    <th>Username</th>
+                                    <th>Role</th>
+                                    <th>Account Status</th>
+                                    <th>Created At</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="usersTableBody">
+                                <tr>
+                                    <td colspan="6">Loading user accounts...</td>
+                                </tr>
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+            </section>
+        </main>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
