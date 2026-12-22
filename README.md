@@ -1,4 +1,4 @@
-# DataLeak Sentinel
+# DataLeak Sentinel: SOC & Insider Threat Detection Platform 
 ### Security Operations, Data Loss Prevention & User Behaviour Analytics
 
 DataLeak Sentinel is a security monitoring and investigation platform built around a practical Blue Team workflow. It brings security events, incident records, investigation activity and evidence into one place, so analysts can review suspicious activity and supervisors can coordinate the response.
