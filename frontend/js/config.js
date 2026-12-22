@@ -1,7 +1,14 @@
+
+const isLocalEnvironment = ["localhost", "127.0.0.1"].includes(
+    window.location.hostname
+);
+
 window.DLS_CONFIG = {
     API_BASE_URLS: {
-        demo: "http://localhost:8080/api/v1",
+        demo: "https://dataleak-sentinel-demo.onrender.com/api/v1",
         private: "http://localhost:8081/api/v1"
     },
-    DEFAULT_ENVIRONMENT: "demo"
+
+    DEFAULT_ENVIRONMENT: "demo",
+    ALLOW_PRIVATE_ENVIRONMENT: isLocalEnvironment
 };

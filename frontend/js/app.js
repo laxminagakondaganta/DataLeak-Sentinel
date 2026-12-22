@@ -3,6 +3,13 @@ let API_BASE_URL = window.DLS_CONFIG.API_BASE_URLS[
 ];
 
 window.setDLSBackend = function(environment) {
+    if (
+        environment === "private" &&
+        !window.DLS_CONFIG.ALLOW_PRIVATE_ENVIRONMENT
+    ) {
+        return;
+    }
+
     const selectedURL = window.DLS_CONFIG.API_BASE_URLS[environment];
 
     if (!selectedURL) {
@@ -16,7 +23,6 @@ window.setDLSBackend = function(environment) {
         errorElement.hidden = true;
     }
 };
-
 let accessToken = null;
 let currentRole = null;
 let currentUsername = null;
@@ -30,6 +36,19 @@ let reportSeverityChart = null;
 let reportTrendChart = null;
 
 document.addEventListener("DOMContentLoaded", () => {
+    const environmentSelector = document.getElementById("backendEnvironment");
+    if (
+        environmentSelector &&
+        !window.DLS_CONFIG.ALLOW_PRIVATE_ENVIRONMENT
+    ) {
+        const privateOption = environmentSelector.querySelector(
+            'option[value="private"]'
+        );
+
+        if (privateOption) {
+            privateOption.remove();
+        }
+    }
     initializeUBA();
     initializeLogin();
     initializeNavigation();
