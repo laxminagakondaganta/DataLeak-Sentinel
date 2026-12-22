@@ -1,5 +1,7 @@
 package com.dataleaksentinel.exception;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -9,7 +11,6 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
-
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -17,10 +18,16 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    private static final Logger logger =
+            LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<Map<String, Object>> handleAccessDenied(
             AccessDeniedException ex,
             WebRequest request) {
+
+        logger.warn("Access denied for request: {}",
+                request.getDescription(false));
 
         return buildResponse(
                 HttpStatus.FORBIDDEN,
@@ -34,6 +41,9 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleValidationErrors(
             MethodArgumentNotValidException ex,
             WebRequest request) {
+
+        logger.warn("Request validation failed: {}",
+                ex.getBindingResult().getFieldErrors());
 
         return buildResponse(
                 HttpStatus.BAD_REQUEST,
@@ -52,6 +62,9 @@ public class GlobalExceptionHandler {
             HttpMessageNotReadableException ex,
             WebRequest request) {
 
+        logger.warn("Invalid request body received: {}",
+                request.getDescription(false));
+
         return buildResponse(
                 HttpStatus.BAD_REQUEST,
                 "Invalid Request",
@@ -64,6 +77,9 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleDatabaseConflict(
             DataIntegrityViolationException ex,
             WebRequest request) {
+
+        logger.error("Database integrity violation for request: {}",
+                request.getDescription(false), ex);
 
         return buildResponse(
                 HttpStatus.CONFLICT,
@@ -79,6 +95,8 @@ public class GlobalExceptionHandler {
             IllegalStateException ex,
             WebRequest request) {
 
+        logger.warn("Operation conflict: {}", ex.getMessage());
+
         return buildResponse(
                 HttpStatus.CONFLICT,
                 "Operation Conflict",
@@ -92,6 +110,8 @@ public class GlobalExceptionHandler {
             IllegalArgumentException ex,
             WebRequest request) {
 
+        logger.warn("Invalid argument: {}", ex.getMessage());
+
         return buildResponse(
                 HttpStatus.BAD_REQUEST,
                 "Invalid Argument",
@@ -104,6 +124,15 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleRuntimeException(
             RuntimeException ex,
             WebRequest request) {
+
+        String path = request.getDescription(false)
+                .replace("uri=", "");
+
+        logger.error(
+                "Unhandled runtime exception while processing request: {}",
+                path,
+                ex
+        );
 
         if (ex.getMessage() != null
                 && ex.getMessage().startsWith("Incident not found")) {
@@ -136,6 +165,7 @@ public class GlobalExceptionHandler {
         response.put("status", status.value());
         response.put("error", error);
         response.put("message", message);
+
         response.put(
                 "path",
                 request.getDescription(false).replace("uri=", "")
