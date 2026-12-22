@@ -18,7 +18,7 @@ import java.time.Duration;
 import java.util.Base64;
 
 @Service
-@Profile("!demo")
+@Profile("!demo & !private-cloud")
 public class SplunkService implements SplunkGateway {
 
     private final HttpClient httpClient;
