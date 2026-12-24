@@ -1,13 +1,12 @@
-
 package com.dataleaksentinel.service;
 
 import com.dataleaksentinel.entity.EventType;
 import com.dataleaksentinel.entity.SecurityEvent;
 import com.dataleaksentinel.repository.SecurityEventRepository;
-
 import org.springframework.stereotype.Service;
-
+import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
@@ -15,6 +14,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Service
 public class UserBehaviorDetectionService {
@@ -38,20 +38,60 @@ public class UserBehaviorDetectionService {
         this.eventRepository = eventRepository;
     }
 
-    public Map<String, Object> detectUnusualBehavior(int windowMinutes) {
+    public Map<String, Object> detectUnusualBehavior(
+            int windowMinutes) {
+        return detectUnusualBehavior(windowMinutes, false);
+    }
 
-        if (windowMinutes < 1 || windowMinutes > 1440) {
-            throw new IllegalArgumentException(
-                    "Window must be between 1 and 1440 minutes");
+    @Transactional(readOnly = true)
+    public Map<String, Object> detectUnusualBehavior(
+            int windowMinutes,
+            boolean allTime) {
+
+        Instant endTime;
+        Instant startTime;
+
+        List<SecurityEvent> events;
+
+        if (allTime) {
+
+            events = eventRepository
+                    .findByEventTypeOrderByEventTimestampAsc(
+                            EventType.FILE_ACCESS
+                    );
+
+            startTime = events.stream()
+                    .map(SecurityEvent::getEventTimestamp)
+                    .filter(Objects::nonNull)
+                    .min(Instant::compareTo)
+                    .orElse(null);
+
+            endTime = events.stream()
+                    .map(SecurityEvent::getEventTimestamp)
+                    .filter(Objects::nonNull)
+                    .max(Instant::compareTo)
+                    .orElse(null);
+
+        } else {
+
+            if (windowMinutes < 1 || windowMinutes > 43200) {
+                throw new IllegalArgumentException(
+                        "Window must be between 1 and 43200 minutes."
+                );
+            }
+
+            endTime = Instant.now();
+
+            startTime = endTime.minus(
+                    windowMinutes,
+                    ChronoUnit.MINUTES
+            );
+
+            events = eventRepository.findByEventTimestampBetween(
+                    startTime,
+                    endTime
+            );
         }
-
-        Instant endTime = Instant.now();
-        Instant startTime =
-                endTime.minus(windowMinutes, ChronoUnit.MINUTES);
-
-        List<SecurityEvent> events =
-                eventRepository.findByEventTimestampBetween(
-                        startTime, endTime);
 
         Map<String, UserActivity> userActivities =
                 new LinkedHashMap<>();
@@ -72,13 +112,16 @@ public class UserBehaviorDetectionService {
                 continue;
             }
 
-            if (!event.getObjectName().toLowerCase()
+            if (!event.getObjectName()
+                    .toLowerCase()
                     .startsWith("c:\\sensitivedata\\")) {
                 continue;
             }
 
             String userKey =
-                    event.getUsername() + "@" + event.getHostname();
+                    event.getUsername()
+                            + "@"
+                            + event.getHostname();
 
             UserActivity activity =
                     userActivities.computeIfAbsent(
@@ -93,18 +136,36 @@ public class UserBehaviorDetectionService {
             evaluatedEvents++;
         }
 
-        List<Map<String, Object>> findings = new ArrayList<>();
+        List<Map<String, Object>> findings =
+                new ArrayList<>();
 
         for (UserActivity activity : userActivities.values()) {
             findings.addAll(activity.evaluate());
         }
 
-        Map<String, Object> response = new LinkedHashMap<>();
+        Map<String, Object> response =
+                new LinkedHashMap<>();
 
-        response.put("ruleGroup", "USER-BEHAVIOR-ANALYTICS");
-        response.put("analysisWindowMinutes", windowMinutes);
+        response.put(
+                "ruleGroup",
+                "USER-BEHAVIOR-ANALYTICS"
+        );
+
+        response.put("allTime", allTime);
+
+        response.put(
+                "analysisMode",
+                allTime ? "ALL_TIME" : "TIME_WINDOW"
+        );
+
+        response.put(
+                "analysisWindowMinutes",
+                allTime ? null : windowMinutes
+        );
+
         response.put("startTime", startTime);
         response.put("endTime", endTime);
+
         response.put("eventsEvaluated", evaluatedEvents);
         response.put("usersEvaluated", userActivities.size());
         response.put("findingsCount", findings.size());
@@ -118,20 +179,22 @@ public class UserBehaviorDetectionService {
         private final String username;
         private final String hostname;
 
-        // Stores the database IDs of all relevant file-access events.
-        private final List<Long> allEventIds = new ArrayList<>();
+        private final List<Long> allEventIds =
+                new ArrayList<>();
 
-        // Stores IDs of events that happened outside working hours.
-        private final List<Long> afterHoursEventIds = new ArrayList<>();
+        private final List<Long> afterHoursEventIds =
+                new ArrayList<>();
 
-        // Stores each file path and the IDs of events accessing that file.
         private final Map<String, List<Long>> fileAccessEventIds =
                 new LinkedHashMap<>();
 
         private int totalFileAccesses;
         private int afterHoursAccesses;
 
-        private UserActivity(String username, String hostname) {
+        private UserActivity(
+                String username,
+                String hostname) {
+
             this.username = username;
             this.hostname = hostname;
         }
@@ -141,12 +204,17 @@ public class UserBehaviorDetectionService {
             totalFileAccesses++;
 
             Long eventId = event.getId();
+
             allEventIds.add(eventId);
 
-            String filePath = event.getObjectName().toLowerCase();
+            String filePath =
+                    event.getObjectName().toLowerCase();
 
             fileAccessEventIds
-                    .computeIfAbsent(filePath, key -> new ArrayList<>())
+                    .computeIfAbsent(
+                            filePath,
+                            key -> new ArrayList<>()
+                    )
                     .add(eventId);
 
             LocalTime accessTime = event.getEventTimestamp()
@@ -155,10 +223,12 @@ public class UserBehaviorDetectionService {
 
             boolean outsideWorkingHours =
                     accessTime.isBefore(WORK_START)
-                    || !accessTime.isBefore(WORK_END);
+                            || !accessTime.isBefore(WORK_END);
 
             if (outsideWorkingHours) {
+
                 afterHoursAccesses++;
+
                 afterHoursEventIds.add(eventId);
             }
         }
@@ -175,12 +245,15 @@ public class UserBehaviorDetectionService {
 
             int highestRepeatedAccess = 0;
 
-            for (List<Long> eventIds : fileAccessEventIds.values()) {
+            for (List<Long> eventIds :
+                    fileAccessEventIds.values()) {
 
                 if (eventIds.size() > highestRepeatedAccess) {
+
                     highestRepeatedAccess = eventIds.size();
 
-                    repeatedFileEventIds = new ArrayList<>(eventIds);
+                    repeatedFileEventIds =
+                            new ArrayList<>(eventIds);
                 }
             }
 
@@ -194,17 +267,21 @@ public class UserBehaviorDetectionService {
                     highestRepeatedAccess >= REPEATED_FILE_ACCESS;
 
             if (excessiveAccess) {
+
                 userFindings.add(createFinding(
                         "UBA-001",
                         "Excessive Sensitive File Access",
                         "HIGH",
-                        "The user accessed " + uniqueFiles
-                                + " different sensitive files.",
+                        "The user accessed "
+                                + uniqueFiles
+                                + " different sensitive files "
+                                + "in the selected analysis period.",
                         allEventIds
                 ));
             }
 
             if (afterHoursActivity) {
+
                 userFindings.add(createFinding(
                         "UBA-002",
                         "After-Hours Sensitive File Access",
@@ -217,25 +294,27 @@ public class UserBehaviorDetectionService {
             }
 
             if (repeatedAccess) {
+
                 userFindings.add(createFinding(
                         "UBA-003",
                         "Repeated Sensitive File Access",
                         "MEDIUM",
                         "The same sensitive file was accessed "
                                 + highestRepeatedAccess
-                                + " times in the analysis window.",
+                                + " times in the selected analysis period.",
                         repeatedFileEventIds
                 ));
             }
 
             if (excessiveAccess && afterHoursActivity) {
+
                 userFindings.add(createFinding(
                         "UBA-004",
                         "Combined Suspicious User Behaviour",
                         "HIGH",
                         "Excessive sensitive-file access and "
                                 + "after-hours activity occurred "
-                                + "in the same analysis window.",
+                                + "in the selected analysis period.",
                         allEventIds
                 ));
             }
@@ -250,19 +329,37 @@ public class UserBehaviorDetectionService {
                 String explanation,
                 List<Long> relatedEventIds) {
 
-            Map<String, Object> finding = new LinkedHashMap<>();
+            Map<String, Object> finding =
+                    new LinkedHashMap<>();
 
             finding.put("ruleId", ruleId);
             finding.put("ruleName", ruleName);
             finding.put("username", username);
             finding.put("hostname", hostname);
             finding.put("severity", severity);
-            finding.put("totalFileAccesses", totalFileAccesses);
-            finding.put("uniqueFilesAccessed", fileAccessEventIds.size());
-            finding.put("afterHoursAccesses", afterHoursAccesses);
+
+            finding.put(
+                    "totalFileAccesses",
+                    totalFileAccesses
+            );
+
+            finding.put(
+                    "uniqueFilesAccessed",
+                    fileAccessEventIds.size()
+            );
+
+            finding.put(
+                    "afterHoursAccesses",
+                    afterHoursAccesses
+            );
+
             finding.put("explanation", explanation);
-            finding.put("relatedEventIds",
-                    new ArrayList<>(relatedEventIds));
+
+            finding.put(
+                    "relatedEventIds",
+                    new ArrayList<>(relatedEventIds)
+            );
+
             finding.put("requiresInvestigation", true);
 
             return finding;

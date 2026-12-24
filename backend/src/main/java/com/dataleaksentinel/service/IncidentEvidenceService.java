@@ -40,7 +40,7 @@ public class IncidentEvidenceService {
         this.eventRepository = eventRepository;
         this.objectMapper = objectMapper;
     }
-
+    @Transactional(readOnly = true)
     public List<IncidentEvidenceResponse> getEvidenceForIncident(
             Long incidentId) {
 

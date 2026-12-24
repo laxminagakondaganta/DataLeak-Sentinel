@@ -621,43 +621,37 @@ async function loadDashboardDataTransfer() {
     }
 }
 
+
 async function loadDashboardUBASummary() {
-    const element =
-        document.getElementById("anomalyCount");
-
+    const element = document.getElementById("anomalyCount");
     if (!element) return;
-
     element.textContent = "Loading...";
 
     try {
         const response = await apiRequest(
-            "/detections/user-behavior?windowMinutes=1440"
+            "/detections/user-behavior?allTime=true"
         );
-
-        const findings =
-            Array.isArray(response?.findings)
-                ? response.findings
-                : [];
+        const findings = Array.isArray(response?.findings)
+            ? response.findings
+            : [];
 
         element.textContent = String(
             response?.findingsCount ?? findings.length
         );
-
         const description =
             element.parentElement?.querySelector("p");
 
         if (description) {
+
             description.textContent =
                 `${response?.eventsEvaluated ?? 0} events evaluated · ` +
-                `${response?.usersEvaluated ?? 0} users · Last 24 hours`;
+                `${response?.usersEvaluated ?? 0} users · All stored history`;
         }
-
     } catch (error) {
         console.error(
             "Dashboard UBA summary failed:",
             error
         );
-
         element.textContent = "Unavailable";
 
         const description =
@@ -947,6 +941,7 @@ function initializeIncidentFilters() {
         ?.addEventListener("change", renderAllIncidents);
 }
 
+
 async function loadEvidence() {
     const body = document.getElementById("evidenceTable");
     if (!body) return;
@@ -964,25 +959,35 @@ async function loadEvidence() {
 
     const results = await Promise.allSettled(
         incidentsData.map(incident =>
-            apiRequest(`/incidents/${incident.id}/investigation`)
+            apiRequest(`/incidents/${incident.id}/evidence`)
+                .then(evidence => ({
+                    incidentId: incident.id,
+                    evidence
+                }))
         )
     );
 
     const evidenceRecords = [];
+    let failedRequests = 0;
 
     results.forEach(result => {
         if (result.status === "fulfilled") {
-            const investigation = result.value;
-            const incidentId = investigation.incident?.id;
+            const { incidentId, evidence } = result.value;
 
-            (investigation.evidence || []).forEach(evidence => {
-                evidenceRecords.push({
-                    ...evidence,
-                    incidentId: evidence.incidentId ?? incidentId
+            if (Array.isArray(evidence)) {
+                evidence.forEach(item => {
+                    evidenceRecords.push({
+                        ...item,
+                        incidentId: item.incidentId ?? incidentId
+                    });
                 });
-            });
+            }
         } else {
-            console.error("Unable to load investigation evidence:", result.reason);
+            failedRequests++;
+            console.error(
+                "Unable to load incident evidence:",
+                result.reason
+            );
         }
     });
 
@@ -990,7 +995,11 @@ async function loadEvidence() {
 
     if (!evidenceRecords.length) {
         const row = document.createElement("tr");
-        const cell = createCell("No evidence records available.");
+        const cell = createCell(
+            failedRequests
+                ? "Unable to retrieve evidence. Please refresh and try again."
+                : "No evidence records available."
+        );
         cell.colSpan = 8;
         row.appendChild(cell);
         body.appendChild(row);
@@ -998,7 +1007,9 @@ async function loadEvidence() {
     }
 
     evidenceRecords.sort(
-        (a, b) => new Date(b.eventTimestamp) - new Date(a.eventTimestamp)
+        (a, b) =>
+            new Date(b.eventTimestamp || 0) -
+            new Date(a.eventTimestamp || 0)
     );
 
     evidenceRecords.forEach(evidence => {
@@ -1976,18 +1987,25 @@ function logout() {
     if (auditSearch) auditSearch.value = "";
     if (auditActivityType) auditActivityType.value = "ALL";
     if (auditUserFilter) auditUserFilter.value = "";
-
     const ubaWindow = document.getElementById("ubaWindow");
-
-    if (ubaWindow) ubaWindow.value = "1440";
-
+    if (ubaWindow) ubaWindow.value = "all";
     showPage("dashboard");
 }
 
+
 function initializeUBA() {
-    document.getElementById("runUbaButton")
-        ?.addEventListener("click", loadUBA);
+
+    const windowSelect = document.getElementById("ubaWindow");
+
+    const runButton = document.getElementById("runUbaButton");
+
+    if (windowSelect) {
+        windowSelect.value = "all";
+    }
+
+    runButton?.addEventListener("click", loadUBA);
 }
+
 
 async function loadUBA() {
     const windowSelect = document.getElementById("ubaWindow");
@@ -1995,91 +2013,116 @@ async function loadUBA() {
     const table = document.getElementById("ubaFindingsTable");
     const info = document.getElementById("ubaAnalysisInfo");
     const details = document.getElementById("ubaFindingDetails");
-
     if (!table) return;
+    const selectedWindow = windowSelect?.value || "all";
+    const isAllTime = selectedWindow === "all";
+    let endpoint;
+    let periodLabel;
+    if (isAllTime) {
+        endpoint = "/detections/user-behavior?allTime=true";
+        periodLabel = "all stored history";
+    } else {
+        const windowMinutes = Number(selectedWindow);
+        if (
+            !Number.isInteger(windowMinutes) ||
+            windowMinutes < 1 ||
+            windowMinutes > 43200
+        ) {
+            if (info) {
+                info.textContent = "Select a valid analysis window.";
+            }
 
-    const windowMinutes = Number(windowSelect?.value || 1440);
+            return;
+        }
+        endpoint =
+            `/detections/user-behavior?windowMinutes=${windowMinutes}`;
 
-    if (!Number.isInteger(windowMinutes) ||
-        windowMinutes < 1 ||
-        windowMinutes > 1440) {
-        if (info) info.textContent = "Select a valid analysis window.";
-        return;
+        const periodLabels = {
+            10: "last 10 minutes",
+            60: "last 1 hour",
+            360: "last 6 hours",
+            1440: "last 24 hours",
+            43200: "last 30 days"
+        };
+        periodLabel =
+            periodLabels[windowMinutes] ||
+            `last ${windowMinutes} minutes`;
     }
-
     table.replaceChildren();
-
+    if (details) {
+        details.replaceChildren();
+    }
     const loadingRow = document.createElement("tr");
-    const loadingCell = createCell("Analyzing user behavior...");
+    const loadingCell =
+        createCell("Analyzing user behavior...");
     loadingCell.colSpan = 8;
     loadingRow.appendChild(loadingCell);
     table.appendChild(loadingRow);
-
     if (button) {
         button.disabled = true;
         button.textContent = "Analyzing...";
     }
-
-    if (info) info.textContent = "Retrieving behavioral detection results...";
-
+    if (info) {
+        info.textContent =
+            "Retrieving behavioral detection results...";
+    }
     try {
-        const response = await apiRequest(
-            `/detections/user-behavior?windowMinutes=${windowMinutes}`
-        );
-
+        const response = await apiRequest(endpoint);
         const findings = Array.isArray(response.findings)
             ? response.findings
             : [];
-
         const highFindings = findings.filter(
             finding => finding.severity === "HIGH"
         ).length;
-
         const mediumFindings = findings.filter(
             finding => finding.severity === "MEDIUM"
         ).length;
-
-        setText("ubaEventsEvaluated", response.eventsEvaluated ?? 0);
-        setText("ubaUsersEvaluated", response.usersEvaluated ?? 0);
-        setText("ubaFindingsCount", response.findingsCount ?? findings.length);
+        setText(
+            "ubaEventsEvaluated",
+            response.eventsEvaluated ?? 0
+        );
+        setText(
+            "ubaUsersEvaluated",
+            response.usersEvaluated ?? 0
+        );
+        setText(
+            "ubaFindingsCount",
+            response.findingsCount ?? findings.length
+        );
         setText("ubaHighFindings", highFindings);
         setText("ubaMediumFindings", mediumFindings);
-
         renderUBAFindings(findings);
-
         if (info) {
             info.textContent =
-                `Analysis completed. Evaluated ${response.eventsEvaluated ?? 0} events ` +
+                `Analysis completed. Evaluated ` +
+                `${response.eventsEvaluated ?? 0} events ` +
                 `across ${response.usersEvaluated ?? 0} users. ` +
-                `${findings.length} findings detected in the last ${windowMinutes} minutes.`;
+                `${findings.length} findings detected in ${periodLabel}.`;
         }
-
     } catch (error) {
         console.error("UBA analysis failed:", error);
-
         table.replaceChildren();
-
-        const row = document.createElement("tr");
-        const cell = createCell(`Unable to run UBA analysis: ${error.message}`);
-        cell.colSpan = 8;
-        row.appendChild(cell);
-        table.appendChild(row);
-
-        if (details) {
-            details.textContent = "Investigation details are unavailable because the analysis failed.";
-        }
-
+        const errorRow = document.createElement("tr");
+        const errorCell = createCell(
+            error.message || "Unable to load UBA findings."
+        );
+        errorCell.colSpan = 8;
+        errorRow.appendChild(errorCell);
+        table.appendChild(errorRow);
         if (info) {
-            info.textContent = "UBA analysis failed. Check the backend connection and API response.";
+            info.textContent =
+                "UBA analysis failed. Check the backend connection and try again.";
         }
-
     } finally {
         if (button) {
+
             button.disabled = false;
+
             button.textContent = "Run Analysis";
         }
     }
 }
+
 
 function renderUBAFindings(findings) {
     const table = document.getElementById("ubaFindingsTable");

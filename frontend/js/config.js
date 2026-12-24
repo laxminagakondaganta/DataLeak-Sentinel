@@ -7,7 +7,6 @@ window.DLS_CONFIG = {
         demo: "https://dataleak-sentinel-demo.onrender.com/api/v1",
         private: "https://dataleak-sentinel-private.onrender.com/api/v1"
     },
-
     DEFAULT_ENVIRONMENT: "demo",
     ALLOW_PRIVATE_ENVIRONMENT: true
 };

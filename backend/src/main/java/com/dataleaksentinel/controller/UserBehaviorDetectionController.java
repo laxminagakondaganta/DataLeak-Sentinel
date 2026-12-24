@@ -21,11 +21,15 @@ public class UserBehaviorDetectionController {
 
     @GetMapping
     public ResponseEntity<Map<String, Object>> detectUnusualBehavior(
-            @RequestParam(defaultValue = "10") int windowMinutes
+            @RequestParam(defaultValue = "10") int windowMinutes,
+            @RequestParam(defaultValue = "false") boolean allTime
     ) {
 
         Map<String, Object> findings =
-                detectionService.detectUnusualBehavior(windowMinutes);
+                detectionService.detectUnusualBehavior(
+                        windowMinutes,
+                        allTime
+                );
 
         return ResponseEntity.ok(findings);
     }

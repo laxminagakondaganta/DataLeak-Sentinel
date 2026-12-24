@@ -51,3 +51,10 @@ certificates/
 *.jks
 *.keystore
 *.key
+
+# DataLeak Sentinel database deployment backups
+database/deployment-backup/
+
+# Local database files
+*.dump
+*.backup

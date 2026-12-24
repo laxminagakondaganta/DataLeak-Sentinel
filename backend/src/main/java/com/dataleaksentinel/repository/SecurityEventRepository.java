@@ -1,5 +1,6 @@
 package com.dataleaksentinel.repository;
 
+import com.dataleaksentinel.entity.EventType;
 import com.dataleaksentinel.entity.SecurityEvent;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -26,5 +27,8 @@ public interface SecurityEventRepository
     List<SecurityEvent> findByEventTimestampBetween(
             Instant startTime,
             Instant endTime
+    );
+    List<SecurityEvent> findByEventTypeOrderByEventTimestampAsc(
+            EventType eventType
     );
 }
